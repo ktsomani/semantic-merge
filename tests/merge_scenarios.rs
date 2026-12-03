@@ -5,7 +5,10 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use semantic_merge::{arena::Dialect, merger::merge};
+use semantic_merge::{
+    arena::{CstArena, Dialect},
+    merger::merge,
+};
 use serde_json::{Value, json};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -284,6 +287,80 @@ fn reports_duplicate_import_bindings_from_different_packages() -> TestResult {
     assert_eq!(
         serde_json::to_value(&result.conflicts[0])?["reason"],
         "duplicate_import_binding"
+    );
+    Ok(())
+}
+
+#[test]
+fn reports_lexical_binding_collisions_introduced_by_merge() -> TestResult {
+    for (base, left, right) in [
+        (
+            "export const anchor = 0;\n",
+            "import shared from './dep.js';\nexport const anchor = 0;\n",
+            "export const anchor = 0;\nconst shared = 1;\n",
+        ),
+        (
+            "function total(items: number[]) {\n  return items.length;\n}\n",
+            "function total(items: number[], taxRate: number) {\n  return items.length;\n}\n",
+            "function total(items: number[]) {\n  const taxRate = 1;\n  return items.length + taxRate;\n}\n",
+        ),
+    ] {
+        let case = Case::new(base, left, right)?;
+        let result = case.merge(&["--json-conflicts"])?;
+        status(&result, 1);
+        let conflicts: Value = serde_json::from_slice(&result.stdout)?;
+        assert_eq!(conflicts[0]["reason"], "duplicate_binding");
+        assert!(case.read("ours")?.contains("<<<<<<<"));
+    }
+    Ok(())
+}
+
+#[test]
+fn allows_lexical_shadowing_in_a_nested_block() -> TestResult {
+    let result = merge(
+        b"function run() {\n  return 1;\n}\n",
+        b"function run(taxRate: number) {\n  return 1;\n}\n",
+        b"function run() {\n  if (true) {\n    const taxRate = 2;\n    return taxRate;\n  }\n  return 1;\n}\n",
+        Dialect::TypeScript,
+    )?;
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    assert!(String::from_utf8(result.output)?.contains("run(taxRate: number)"));
+    Ok(())
+}
+
+#[test]
+fn reports_new_equal_object_keys_from_different_insertion_gaps() -> TestResult {
+    let base = "export const values = {a: 0, b: 0};\n";
+    let left = "export const values = {x: 1, a: 0, b: 0};\n";
+    let right = "export const values = {a: 0, b: 0, \"\\u0078\": 2};\n";
+    let case = Case::new(base, left, right)?;
+    let result = case.merge(&["--json-conflicts"])?;
+    status(&result, 1);
+    let conflicts: Value = serde_json::from_slice(&result.stdout)?;
+    assert_eq!(conflicts[0]["reason"], "duplicate_object_key");
+    assert_eq!(conflicts[0]["kind"], "object");
+    assert!(case.read("ours")?.contains("<<<<<<<"));
+    Ok(())
+}
+
+#[test]
+fn one_sided_edit_can_keep_an_unchanged_import_type_parser_error() -> TestResult {
+    let base = "type Lines = import(\"shiki\").IThemedToken[][]\n\nconst n = 1;\n";
+    let right = "// New header.\ntype Lines = import(\"shiki\").IThemedToken[][]\n\nconst n = 2;\n";
+    assert!(CstArena::parse(base.as_bytes(), Dialect::TypeScript)?.has_errors);
+    let case = Case::new(base, base, right)?;
+    let result = case.merge(&["--json-conflicts"])?;
+    status(&result, 0);
+    assert_eq!(serde_json::from_slice::<Value>(&result.stdout)?, json!([]));
+    assert_eq!(case.read("ours")?, right);
+
+    let invalid = "type Lines = import(\"shiki\").IThemedToken[][]\n\nconst n = ;\n";
+    let case = Case::new(base, base, invalid)?;
+    let result = case.merge(&["--json-conflicts"])?;
+    status(&result, 1);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&result.stdout)?[0]["reason"],
+        "invalid_input"
     );
     Ok(())
 }

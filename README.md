@@ -11,6 +11,16 @@ combine independent edits.
 
 ## Results
 
+The v0.1.1 release replayed **300 real PRs and 314 TypeScript or
+TSX files**. It merged **290 files cleanly**, with 288 matching the recorded
+merge byte for byte and two differing only in formatting. We observed **zero
+silent regressions** in the file-level replay. The driver flagged **24 files**
+for review and Git flagged **17**. The patch resolved all 12 one-sided false
+conflicts from v0.1.0 on this sample. The replay checks file outputs against recorded
+merges and does not run the projects’ builds or tests.
+
+[300-PR replay report](docs/real-pr-replay-300.md)
+
 Across **30 real PRs and 56 files**, the first run found one silent behavioral
 regression. After patching the driver to flag the conflicting call edits, we
 replayed the same 30 PRs and observed **0 silent behavioral regressions** among
@@ -23,6 +33,8 @@ clean results. The patched driver flagged **21 files** for review. Git flagged
 
 Run the following from this directory with a Rust toolchain and a C compiler
 available. The Tree-sitter grammars build from C source.
+A [Windows x64 build](https://github.com/ktsomani/semantic-merge/releases/tag/v0.1.1)
+is available on GitHub Releases.
 
 ~~~sh
 cargo test --locked
@@ -77,12 +89,15 @@ and inclusive.
   uses stable keys to order additions whose relative position is unspecified.
 - Side-effect-only imports, object spreads, computed or effectful object
   members, and interface overloads can require manual resolution when both
-  sides modify their ordering. Duplicate local names introduced by combining
-  top-level imports produce a conflict.
+  sides modify their ordering. The driver flags duplicate local import names,
+  lexical binding collisions, and newly overlapping identifier and string
+  object keys with equivalent spellings such as `x` and `"\u0078"`.
 - A declaration reordered among its siblings can receive edits made on the
   other side. Moves across lexical scopes can require manual resolution.
 - The engine checks syntax in clean candidates and validates synthesized
   statement boundaries that could be affected by automatic semicolon insertion.
+  When it copies one side byte for byte, it can carry forward parser errors
+  at unchanged sites in the base. Newly reported parser errors still conflict.
 - Inputs have an 8 MiB limit each. Structural merging also has a 500,000-node
   limit per input and reports a conflict when CST height reaches 256. The CLI
   stages, syncs, and atomically replaces regular output files.

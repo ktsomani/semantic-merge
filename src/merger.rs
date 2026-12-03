@@ -1,5 +1,6 @@
 mod indentation;
 mod sequence;
+mod validation;
 
 use std::{cell::OnceCell, ops::Range};
 
@@ -44,6 +45,8 @@ pub enum ConflictReason {
     InvalidInput,
     InvalidResult,
     DuplicateImportBinding,
+    DuplicateBinding,
+    DuplicateObjectKey,
     NestingLimit,
 }
 
@@ -71,13 +74,21 @@ pub fn merge(
         }
         std::str::from_utf8(input)?;
     }
-    if let Some(output) = select([base, left, right])
-        && !parse_tree(output, dialect)?.root_node().has_error()
-    {
-        return Ok(MergeResult {
-            output: output.to_vec(),
-            conflicts: Vec::new(),
-        });
+    if let Some(output) = select([base, left, right]) {
+        let result_tree = parse_tree(output, dialect)?;
+        if !result_tree.root_node().has_error()
+            || validation::only_inherited_errors(
+                parse_tree(base, dialect)?.root_node(),
+                base,
+                result_tree.root_node(),
+                output,
+            )
+        {
+            return Ok(MergeResult {
+                output: output.to_vec(),
+                conflicts: Vec::new(),
+            });
+        }
     }
 
     let arenas = [
@@ -511,6 +522,9 @@ fn validate(
     }
     if has_duplicate_import_binding(root, output) {
         return Ok(Some(ConflictReason::DuplicateImportBinding));
+    }
+    if validation::has_duplicate_binding(root, output) {
+        return Ok(Some(ConflictReason::DuplicateBinding));
     }
     // A valid parse can still join two intended statements through ASI.
     let mut cursor = tree.walk();

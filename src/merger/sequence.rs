@@ -9,7 +9,7 @@ use crate::{
     },
 };
 
-use super::{ConflictReason, Engine, Nodes, indentation, trivia};
+use super::{ConflictReason, Engine, Nodes, indentation, select, trivia, validation::decode_key};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Layout {
@@ -174,9 +174,60 @@ fn key<'src>(list: &List<'_, 'src>, id: NodeId) -> Option<Key<'src>> {
     Some((family, normalized))
 }
 
+fn object_key(list: &List<'_, '_>, id: NodeId) -> Option<Vec<u16>> {
+    let arena = list.arena;
+    let key = match arena.node(id).kind {
+        "pair" => arena.field(id, "key")?,
+        "shorthand_property_identifier" => id,
+        _ => return None,
+    };
+    let key = if arena.node(key).kind == "computed_property_name" {
+        arena
+            .node(key)
+            .children
+            .iter()
+            .copied()
+            .find(|&id| arena.node(id).is_named && arena.node(id).kind != "comment")?
+    } else {
+        key
+    };
+    let kind = arena.node(key).kind;
+    if !matches!(
+        kind,
+        "property_identifier" | "shorthand_property_identifier" | "string"
+    ) {
+        return None;
+    }
+    let node = arena.node(key);
+    decode_key(std::str::from_utf8(&arena.source[node.start_byte..node.end_byte]).ok()?)
+}
+
 struct Table {
     entries: Vec<Nodes>,
     order: [Vec<Label>; 3],
+}
+
+fn introduces_duplicate_object_key(
+    lists: &[List<'_, '_>; 3],
+    table: &Table,
+    plan: &[Label],
+) -> bool {
+    let mut keys = FxHashMap::<_, [usize; 4]>::default();
+    for &label in plan {
+        let members = table.entries[label];
+        let spellings: [_; 3] =
+            std::array::from_fn(|side| members[side].and_then(|id| object_key(&lists[side], id)));
+        if let Some(Some(key)) = select(spellings.each_ref().map(Option::as_deref)) {
+            keys.entry(key.to_vec()).or_default()[3] += 1;
+        }
+        for (side, spelling) in spellings.into_iter().enumerate() {
+            if let Some(spelling) = spelling {
+                keys.entry(spelling).or_default()[side] += 1;
+            }
+        }
+    }
+    keys.values()
+        .any(|counts| counts[3] > 1 && counts[..3].iter().all(|&count| count < counts[3]))
 }
 
 impl Table {
@@ -740,6 +791,9 @@ impl<'src> Engine<'_, 'src> {
         let projected = expanded.as_ref().unwrap_or(&lists);
         let table = Table::from_lists(projected, matches);
         let plan = table.plan(projected, layout)?;
+        if layout == Layout::Object && introduces_duplicate_object_key(projected, &table, &plan) {
+            return Err(ConflictReason::DuplicateObjectKey);
+        }
         let groups = locate_wrappers(&wrappers, &table, &plan)?;
         let Some(&first) = plan.first() else {
             if let Some(list) = lists.iter().skip(1).find(|list| list.items.is_empty()) {
