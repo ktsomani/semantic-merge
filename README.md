@@ -1,8 +1,23 @@
 # Semantic Merge
 
-A Rust Git merge driver and library for UTF-8 TypeScript and TSX. It uses
-Tree-sitter CSTs to track declarations through reordering, combine independent
-edits, and merge keyed additions to imports, object literals, and interfaces.
+**The build passed. The generated HTML was wrong.** In a replay of 30 real pull
+requests, Semantic Merge marked one merge clean even though the TypeScript
+Website documentation generator produced different HTML from the maintainers’
+resolution.
+
+Semantic Merge is a Rust Git merge driver. **It only merges TypeScript (`.ts`)
+and TSX (`.tsx`) today.** It uses Tree-sitter to match moved declarations and
+combine independent edits.
+
+## Results
+
+Across **30 real PRs and 56 files**, the first run found one silent behavioral
+regression. After patching the driver to flag the conflicting call edits, we
+replayed the same 30 PRs and observed **0 silent behavioral regressions** among
+clean results. The patched driver flagged **21 files** for review. Git flagged
+**9** on the same sample.
+
+[30-PR replay report](docs/real-pr-replay.md) · [TypeScript Website PR #1785](https://github.com/microsoft/TypeScript-Website/pull/1785)
 
 ## Install and configure
 
