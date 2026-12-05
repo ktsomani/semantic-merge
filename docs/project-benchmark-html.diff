@@ -1,0 +1,84 @@
+--- recorded/en.md
++++ mergiraf/en.md
+@@ -3,9 +3,9 @@
+ The TSConfig file can be either a <code>tsconfig.json</code> or <code>jsconfig.json</code>, both have the same behavior and the same set of config variables.</p>
+ <p>This page covers all of the different flags available inside a TSConfig file. It starts with an overview of every flag, then moves into the root attributes in the JSON file, then the <code>compilerOptions</code> which are the bulk of the options and wraps up with <code>watchOptions</code>.</p>
+ 
+-<div id='full-option-list' class='indent'>
++<div id='full-option-list'>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Project_Files_0>File Inclusion</a></h4>
++<h3><a href=#Project_Files_0>File Inclusion</a></h3>
+ <ul>
+ <li><a href=#exclude>exclude</a></li>
+ <li><a href=#extends>extends</a></li>
+@@ -14,7 +14,7 @@
+ <li><a href=#references>references</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Basic_Options_6172>Project Options</a></h4>
++<h3><a href=#Basic_Options_6172>Project Options</a></h3>
+ <ul>
+ <li><a href=#allowJs>allowJs</a></li>
+ <li><a href=#checkJs>checkJs</a></li>
+@@ -39,7 +39,7 @@
+ <li><a href=#tsBuildInfoFile>tsBuildInfoFile</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Strict_Type_Checking_Options_6173>Strict Checks</a></h4>
++<h3><a href=#Strict_Type_Checking_Options_6173>Strict Checks</a></h3>
+ <ul>
+ <li><a href=#alwaysStrict>alwaysStrict</a></li>
+ <li><a href=#noImplicitAny>noImplicitAny</a></li>
+@@ -51,7 +51,7 @@
+ <li><a href=#strictPropertyInitialization>strictPropertyInitialization</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Module_Resolution_Options_6174>Module Resolution</a></h4>
++<h3><a href=#Module_Resolution_Options_6174>Module Resolution</a></h3>
+ <ul>
+ <li><a href=#allowSyntheticDefaultImports>allowSyntheticDefaultImports</a></li>
+ <li><a href=#allowUmdGlobalAccess>allowUmdGlobalAccess</a></li>
+@@ -65,7 +65,7 @@
+ <li><a href=#types>types</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Source_Map_Options_6175>Source Maps</a></h4>
++<h3><a href=#Source_Map_Options_6175>Source Maps</a></h3>
+ <ul>
+ <li><a href=#inlineSourceMap>inlineSourceMap</a></li>
+ <li><a href=#inlineSources>inlineSources</a></li>
+@@ -73,7 +73,7 @@
+ <li><a href=#sourceRoot>sourceRoot</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Additional_Checks_6176>Linter Checks</a></h4>
++<h3><a href=#Additional_Checks_6176>Linter Checks</a></h3>
+ <ul>
+ <li><a href=#noFallthroughCasesInSwitch>noFallthroughCasesInSwitch</a></li>
+ <li><a href=#noImplicitOverride>noImplicitOverride</a></li>
+@@ -84,13 +84,13 @@
+ <li><a href=#noUnusedParameters>noUnusedParameters</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Experimental_Options_6177>Experimental</a></h4>
++<h3><a href=#Experimental_Options_6177>Experimental</a></h3>
+ <ul>
+ <li><a href=#emitDecoratorMetadata>emitDecoratorMetadata</a></li>
+ <li><a href=#experimentalDecorators>experimentalDecorators</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Command_line_Options_6171>Command Line</a></h4>
++<h3><a href=#Command_line_Options_6171>Command Line</a></h3>
+ <ul>
+ <li><a href=#force>force</a></li>
+ <li><a href=#preserveWatchOutput>preserveWatchOutput</a></li>
+@@ -98,7 +98,7 @@
+ <li><a href=#verbose>verbose</a></li>
+ </ul></div>
+ <div class="tsconfig-nav-top">
+-<h4><a href=#Watch_Options_999>Watch Options</a></h4>
++<h3><a href=#Watch_Options_999>Watch Options</a></h3>
+ <ul>
+ </ul></div>
+ <br />

@@ -11,6 +11,14 @@ combine independent edits.
 
 ## Results
 
+The **30-PR project benchmark** compared Git, Semantic Merge, Weave, and
+Mergiraf on the same TypeScript inputs. One driver returned clean and its
+build passed, but the generated HTML changed. Semantic Merge matched all 14
+project checks it accepted and flagged 16 PRs for review. Weave matched 21
+and flagged 8.
+
+[Project benchmark and reproduction](docs/project-benchmark.md)
+
 The v0.1.1 release replayed **300 real PRs and 314 TypeScript or
 TSX files**. It merged **290 files cleanly**, with 288 matching the recorded
 merge byte for byte and two differing only in formatting. We observed **zero
